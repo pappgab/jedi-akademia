@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jedi Szorzótábla Akadémia</title>
+    <style>
+        :root {
+            --jedi-blue: #0072ff;
+            --sith-red: #ff0000;
+            --yoda-green: #32ff7e;
+            --space-black: #050505;
+            --star-wars-yellow: #ffe81f;
+        }
+
+        body {
+            background-color: var(--space-black);
+            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px);
+            background-size: 550px 550px;
+            color: white;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        h1 { color: var(--star-wars-yellow); text-transform: uppercase; letter-spacing: 2px; text-align: center; margin-top: 30px; font-size: 1.5rem; }
+
+        .menu-btn-top {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #444;
+            color: #ccc;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 1000;
+            font-size: 0.8rem;
+        }
+
+        #setup-container, #game-container {
+            background: rgba(20, 20, 20, 0.95);
+            border: 2px solid var(--jedi-blue);
+            padding: 18px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(0, 114, 255, 0.3);
+            max-width: 385px; 
+            width: 95%;
+            margin-top: 15px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Névbeviteli mező stílusa */
+        .name-input {
+            width: 80%;
+            background: #111;
+            border: 1px solid var(--star-wars-yellow);
+            color: var(--star-wars-yellow);
+            padding: 8px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .number-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(35px, 1fr));
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .num-btn {
+            background: #111;
+            border: 2px solid #444;
+            color: white;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .num-btn.selected {
+            background: var(--star-wars-yellow);
+            color: black;
+            box-shadow: 0 0 10px var(--star-wars-yellow);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #222;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--jedi-blue);
+            box-shadow: 0 0 8px var(--jedi-blue);
+            transition: width 0.5s ease-in-out;
+        }
+
+        .stats { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
+        .question { font-size: 2.8rem; margin: 10px 0; color: var(--star-wars-yellow); }
+        .options-container { display: grid; grid-template-columns: 1fr; gap: 8px; }
+        
+        .option-btn {
+            background: #222;
+            border: 2px solid var(--jedi-blue);
+            color: white;
+            padding: 10px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+        .option-btn:disabled { opacity: 0.4; }
+
+        #feedback { height: 45px; margin: 8px 0; font-weight: bold; font-size: 1rem; }
+
+        .start-btn {
+            background: var(--yoda-green);
+            color: black;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        #gallery {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 25px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .char-card {
+            background: #111;
+            padding: 4px;
+            border-radius: 6px;
+            opacity: 0.2;
+            filter: grayscale(1);
+            flex: 1;
+            text-align: center;
+        }
+
+        .char-card.unlocked { opacity: 1; filter: grayscale(0); border: 1px solid var(--yoda-green); }
+        .char-card img { width: 100%; border-radius: 50%; aspect-ratio: 1/1; object-fit: cover; }
+        .char-card p { font-size: 0.5rem; margin: 3px 0 0; }
+
+        #saber-slash {
+            position: fixed;
+            top: 50%; left: -100%;
+            width: 200%; height: 6px;
+            background: white;
+            box-shadow: 0 0 15px 4px var(--sith-red);
+            transform: rotate(-45deg);
+            z-index: 1000;
+            pointer-events: none;
+            display: none;
+        }
+        .slash-anim { 
+            display: block !important;
+            animation: slash 0.5s ease-out forwards; 
+        }
+        @keyframes slash { 0% { left: -100%; } 100% { left: 100%; } }
+    </style>
+</head>
+<body>
+
+    <button class="menu-btn-top" onclick="location.reload()">Vissza a menübe</button>
+
+    <h1>Jedi Akadémia</h1>
+
+    <div id="setup-container">
+        <h3 style="font-size: 1rem; margin-top:0;">Hogy hívnak, ifjú tanonc?</h3>
+        <input type="text" id="player-name" class="name-input" placeholder="Írd be a neved...">
+        
+        <h3 style="font-size: 1rem; margin-top:10px;">Melyik táblát gyakoroljuk?</h3>
+        <div class="number-selector" id="number-selector"></div>
+        <button class="start-btn" onclick="startGame()">KÜLDETÉS INDÍTÁSA</button>
+    </div>
+
+    <div id="game-container" class="hidden">
+        <div class="progress-container">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="stats">
+            <div style="color: var(--yoda-green)">Pont: <span id="score">0</span></div>
+            <div style="color: var(--sith-red)" id="lives">❤️❤️❤️</div>
+        </div>
+        
+        <div class="question" id="question">? × ?</div>
+        <div id="feedback"></div>
+
+        <div class="options-container" id="options"></div>
+    </div>
+
+    <div id="gallery"></div>
+    <div id="saber-slash"></div>
+
+<script>
+    const characters = [
+        { name: "Luke", img: "img/lightsaber.png" },
+        { name: "Vader", img: "img/dark.png" },
+        { name: "Leia", img: "img/people.png" },
+        { name: "Tie-Fighter", img: "img/space.png" },
+        { name: "Death Star", img: "img/death-star.png" },
+        { name: "Rohamosztagos", img: "img/avatar.png" }
+    ];
+
+    let score = 0;
+    let lives = 3;
+    let questionCounter = 1;
+    let correctAnswer;
+    let selectedNumbers = [];
+    let playerName = "Padavan";
+
+    const numSelector = document.getElementById('number-selector');
+    for (let i = 0; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'num-btn';
+        btn.innerText = i;
+        btn.onclick = function() { this.classList.toggle('selected'); };
+        numSelector.appendChild(btn);
+    }
+
+    function startGame() {
+        selectedNumbers = Array.from(document.querySelectorAll('.num-btn.selected')).map(b => parseInt(b.innerText));
+        const nameVal = document.getElementById('player-name').value.trim();
+        if (nameVal !== "") playerName = nameVal;
+
+        if (selectedNumbers.length === 0) { alert("Válassz ki legalább egy számot!"); return; }
+        
+        document.getElementById('setup-container').classList.add('hidden');
+        document.getElementById('game-container').classList.remove('hidden');
+        initGallery();
+        generateQuestion();
+    }
+
+    function updateProgressBar() {
+        const percentage = (questionCounter / 30) * 100;
+        document.getElementById('progress-fill').style.width = percentage + "%";
+    }
+
+    function generateQuestion() {
+        if (lives <= 0 || questionCounter > 30) return;
+        updateProgressBar();
+
+        const factor1 = selectedNumbers[Math.floor(Math.random() * selectedNumbers.length)];
+        const factor2 = Math.floor(Math.random() * 11);
+        let a, b;
+        if (Math.random() > 0.5) { a = factor1; b = factor2; } else { a = factor2; b = factor1; }
+        
+        correctAnswer = a * b;
+        document.getElementById('question').innerText = `${a} × ${b}`;
+
+        let opts = [correctAnswer];
+        while(opts.length < 3) {
+            let w = Math.floor(Math.random() * 101);
+            if(!opts.includes(w)) opts.push(w);
+        }
+        opts.sort(() => Math.random() - 0.5);
+
+        const div = document.getElementById('options');
+        div.innerHTML = '';
+        opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = o;
+            btn.onclick = () => check(o);
+            div.appendChild(btn);
+        });
+    }
+
+    function check(val) {
+        const fb = document.getElementById('feedback');
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.disabled = true);
+
+        if (val === correctAnswer) {
+            score++;
+            document.getElementById('score').innerText = score;
+            fb.innerText = "AZ ERŐ VELED VAN!";
+            fb.style.color = "var(--yoda-green)";
+            initGallery();
+            proceed(1000);
+        } else {
+            lives--;
+            updateLives();
+            triggerSlash();
+            fb.innerHTML = `ZAVAR AZ ERŐBEN!<br><small style="font-size:0.8rem">Helyes: ${correctAnswer}</small>`;
+            fb.style.color = "var(--sith-red)";
+            
+            if (lives > 0) {
+                proceed(5000);
+            } else {
+                endGame(`${playerName}, a sötét oldal győzedelmeskedett! Próbáld újra a kiképzést.`);
+            }
+        }
+    }
+
+    function proceed(delay) {
+        setTimeout(() => {
+            if (questionCounter < 30) {
+                questionCounter++;
+                document.getElementById('feedback').innerText = "";
+                generateQuestion();
+            } else {
+                updateProgressBar();
+                endGame(`${playerName}, ifjú padavan! Sikeresen teljesítetted a játékot.`);
+            }
+        }, delay);
+    }
+
+    function endGame(message) {
+        const qArea = document.getElementById('question');
+        qArea.style.fontSize = "1.2rem";
+        qArea.innerText = message;
+        document.getElementById('options').innerHTML = '<button class="start-btn" onclick="location.reload()">ÚJ KÜLDETÉS</button>';
+        document.getElementById('feedback').innerText = "";
+    }
+
+    function triggerSlash() {
+        const s = document.getElementById('saber-slash');
+        s.classList.remove('slash-anim');
+        void s.offsetWidth;
+        s.classList.add('slash-anim');
+        setTimeout(() => { s.classList.remove('slash-anim'); }, 600);
+    }
+
+    function updateLives() {
+        document.getElementById('lives').innerText = "❤️".repeat(lives) + "🖤".repeat(3-lives);
+    }
+
+    function initGallery() {
+        const gal = document.getElementById('gallery');
+        gal.innerHTML = '';
+        characters.forEach((c, i) => {
+            const ok = score >= (i + 1) * 5;
+            gal.innerHTML += `<div class="char-card ${ok?'unlocked':''}">
+                <img src="${c.img}" onerror="this.src='https://via.placeholder.com/30?text=?'">
+                <p>${c.name}</p>
+            </div>`;
+        });
+    }
+</script>
+</body>
+</html>
